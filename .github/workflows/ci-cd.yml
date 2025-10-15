@@ -1,0 +1,110 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. 检出代码
+      - uses: actions/checkout@v4
+
+      # 2. 设置Node.js环境
+      - name: Use Node.js 18.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18.x'
+          cache: 'pnpm'
+          cache-dependency-path: 'pnpm-lock.yaml'
+
+      # 3. 安装pnpm
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      # 4. 安装项目依赖
+      - name: Install dependencies
+        run: pnpm install
+
+      # 5. 运行代码检查
+      - name: Run lint
+        run: pnpm run lint
+
+      # 6. 运行单元测试
+      - name: Run tests
+        run: pnpm run test
+
+      # 7. 构建前端项目
+      - name: Build frontend
+        run: pnpm run build -F codelink-frontend
+
+      # 8. 构建后端服务
+      - name: Build contract service
+        run: pnpm run build -F contract-service
+
+      - name: Build project service
+        if: hashFiles('./src/backend/project-service/package.json') != ''
+        run: pnpm run build -F project-service
+
+      - name: Build ticket service
+        if: hashFiles('./src/backend/ticket-service/package.json') != ''
+        run: pnpm run build -F ticket-service
+
+      - name: Build message service
+        if: hashFiles('./src/backend/message-service/package.json') != ''
+        run: pnpm run build -F message-service
+
+      - name: Build analytics service
+        if: hashFiles('./src/backend/analytics-service/package.json') != ''
+        run: pnpm run build -F analytics-service
+
+      # 9. 上传构建产物（根据部署需求可选）
+      - name: Upload frontend build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: src/frontend/.next
+
+      - name: Upload backend build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-builds
+          path: |
+            src/backend/contract-service/dist
+            src/backend/project-service/dist
+            src/backend/ticket-service/dist
+            src/backend/message-service/dist
+            src/backend/analytics-service/dist
+
+  # 可选：部署到生产环境（需要根据实际部署环境配置）
+  deploy:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    steps:
+      - uses: actions/checkout@v4
+      
+      # 下载构建产物
+      - name: Download frontend build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-build
+          path: src/frontend/.next
+      
+      - name: Download backend build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-builds
+          path: src/backend
+      
+      # 这里是部署示例，实际部署方式需要根据你的环境调整
+      # 例如使用SSH部署、Docker部署、Kubernetes部署等
+      - name: Deploy to production
+        run: |
+          echo "Deployment step would be implemented here"
+          # 示例：使用rsync部署到远程服务器
+          # rsync -avz --delete src/frontend/.next ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/path/to/frontend
+          # rsync -avz --delete src/backend/contract-service/dist ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/path/to/contract-service

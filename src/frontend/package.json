@@ -1,0 +1,37 @@
+{
+  "name": "codelink-frontend",
+  "version": "1.0.0",
+  "description": "码联平台前端项目",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.1.0",
+    "@fluentui/react-components": "^9.45.0",
+    "@fluentui/react-icons": "^2.0.226",
+    "@fluentui/react-portal": "^9.4.25",
+    "@fluentui/react-provider": "^9.21.3",
+    "@reduxjs/toolkit": "^1.9.5",
+    "antd": "^5.27.5",
+    "axios": "^1.4.0",
+    "next": "13.4.12",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-redux": "^8.1.1",
+    "react-router-dom": "^7.9.4",
+    "sm-crypto": "^0.3.13",
+    "swr": "^2.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.4.8",
+    "@types/react": "^18.2.15",
+    "@types/react-dom": "^18.2.7",
+    "eslint": "^8.45.0",
+    "eslint-config-next": "13.4.12",
+    "typescript": "^5.0.2"
+  }
+}

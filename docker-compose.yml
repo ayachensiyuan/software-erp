@@ -1,0 +1,235 @@
+version: '3.8'
+
+# 定义网络
+etworks:
+  microservice-network:
+    driver: bridge
+
+# 定义卷
+volumes:
+  mysql-data:
+  mongo-data:
+  redis-data:
+  kbs-data:
+  kafka-data:
+  zookeeper-data:
+
+# 定义服务
+services:
+  # 核心微服务
+  project-service:
+    build: ./src/backend/project-service
+    container_name: project-service
+    ports:
+      - "3000:3000"
+    networks:
+      - microservice-network
+    depends_on:
+      - mongodb
+      - redis
+      - kbs
+    environment:
+      - NODE_ENV=production
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=admin
+      - MYSQL_PASSWORD=adminpassword
+      - MYSQL_DATABASE=projectdb
+      - MONGODB_URI=mongodb://mongodb:27017/projectdb
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KBS_HOST=kbs
+      - KBS_PORT=8080
+    restart: always
+
+  analytics-service:
+    build: ./src/backend/analytics-service
+    container_name: analytics-service
+    ports:
+      - "3001:3001"
+    networks:
+      - microservice-network
+    depends_on:
+      - mongodb
+      - redis
+      - kbs
+    environment:
+      - NODE_ENV=production
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=admin
+      - MYSQL_PASSWORD=adminpassword
+      - MYSQL_DATABASE=analyticsdb
+      - MONGODB_URI=mongodb://mongodb:27017/analyticsdb
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KBS_HOST=kbs
+      - KBS_PORT=8080
+    restart: always
+
+  contract-service:
+    build: ./src/backend/contract-service
+    container_name: contract-service
+    ports:
+      - "3002:3002"
+    networks:
+      - microservice-network
+    depends_on:
+      - mongodb
+      - redis
+      - kbs
+    environment:
+      - NODE_ENV=production
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=admin
+      - MYSQL_PASSWORD=adminpassword
+      - MYSQL_DATABASE=contractdb
+      - MONGODB_URI=mongodb://mongodb:27017/contractdb
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KBS_HOST=kbs
+      - KBS_PORT=8080
+    restart: always
+
+  message-service:
+    build: ./src/backend/message-service
+    container_name: message-service
+    ports:
+      - "3003:3003"
+    networks:
+      - microservice-network
+    depends_on:
+      - mongodb
+      - redis
+      - kbs
+    environment:
+      - NODE_ENV=production
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=admin
+      - MYSQL_PASSWORD=adminpassword
+      - MYSQL_DATABASE=messagedb
+      - MONGODB_URI=mongodb://mongodb:27017/messagedb
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KBS_HOST=kbs
+      - KBS_PORT=8080
+    restart: always
+
+  ticket-service:
+    build: ./src/backend/ticket-service
+    container_name: ticket-service
+    ports:
+      - "3004:3004"
+    networks:
+      - microservice-network
+    depends_on:
+      - mongodb
+      - redis
+      - kbs
+    environment:
+      - NODE_ENV=production
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=admin
+      - MYSQL_PASSWORD=adminpassword
+      - MYSQL_DATABASE=ticketdb
+      - MONGODB_URI=mongodb://mongodb:27017/ticketdb
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KBS_HOST=kbs
+      - KBS_PORT=8080
+    restart: always
+
+  # 基础设施服务
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - microservice-network
+    volumes:
+      - mysql-data:/var/lib/mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpassword
+      - MYSQL_DATABASE=masterdb
+      - MYSQL_USER=admin
+      - MYSQL_PASSWORD=adminpassword
+    restart: always
+
+  mongodb:
+    image: mongo:5.0
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    networks:
+      - microservice-network
+    volumes:
+      - mongo-data:/data/db
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=adminpassword
+    restart: always
+
+  redis:
+    image: redis:6.2-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - microservice-network
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    restart: always
+
+  # 消息队列服务
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.3.0
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    networks:
+      - microservice-network
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+    environment:
+      - ZOOKEEPER_CLIENT_PORT=2181
+      - ZOOKEEPER_TICK_TIME=2000
+    restart: always
+
+  kafka:
+    image: confluentinc/cp-kafka:7.3.0
+    container_name: kafka
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    networks:
+      - microservice-network
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    environment:
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      - KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+    depends_on:
+      - zookeeper
+    restart: always
+
+  # 密钥管理服务 (KBS)
+  kbs:
+    build: ./src/kbs
+    container_name: kbs
+    ports:
+      - "8080:8080"
+    networks:
+      - microservice-network
+    volumes:
+      - kbs-data:/app/data
+    environment:
+      - KBS_MASTER_KEY=master-key-change-me-in-production
+    restart: always

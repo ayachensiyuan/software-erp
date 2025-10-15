@@ -1,0 +1,7 @@
+packages:
+  # 包含所有服务模块
+  - 'src/*'
+  # 前端项目
+  - 'src/frontend'
+  # 排除node_modules目录
+  - '!**/node_modules/**'
